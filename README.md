@@ -1,6 +1,6 @@
 # Streaks — Habit Tracker
 
-A minimal, fast habit tracker. No server. No account. Data lives in your browser's localStorage.
+A minimal, fast habit tracker. No server. No account. Data lives in your browser's local storage.
 
 ## Deploy to GitHub Pages (5 minutes)
 
