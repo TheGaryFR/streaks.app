@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streaks — Habit Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0F1117;
+    --surface:   #1A1D2E;
+    --card:      #1E2235;
+    --border:    #2A2D3E;
+    --amber:     #F59E0B;
+    --amber-dim: #92600A;
+    --amber-glow:#FEF3C7;
+    --green:     #10B981;
+    --red:       #EF4444;
+    --text:      #E8EAF2;
+    --muted:     #6B7280;
+    --subtle:    #374151;
+    --radius:    10px;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    padding: 0 0 80px 0;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 24px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--amber);
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--muted); font-weight: 400; }
+  .header-actions { display: flex; gap: 10px; }
+
+  /* ── Today Banner ── */
+  .today-banner {
+    max-width: 860px;
+    margin: 20px auto 0;
+    padding: 0 24px;
+  }
+  .today-date {
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .today-headline {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .today-headline .count {
+    color: var(--amber);
+    font-family: var(--font-mono);
+  }
+
+  /* ── Progress Ring Summary ── */
+  .summary-bar {
+    max-width: 860px;
+    margin: 16px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .summary-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .summary-chip .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+  .summary-chip .dot.green { background: var(--green); }
+  .summary-chip .val { color: var(--text); font-weight: 600; }
+
+  /* ── Main layout ── */
+  main {
+    max-width: 860px;
+    margin: 28px auto 0;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ── Habit Card ── */
+  .habit-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 16px;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .habit-card:hover { border-color: var(--subtle); }
+  .habit-card.done {
+    border-color: var(--amber-dim);
+    background: #1E2030;
+  }
+  .habit-card.done::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--amber);
+    border-radius: 3px 0 0 3px;
+  }
+
+  /* Checkbox */
+  .habit-check {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.15s, background 0.15s;
+    flex-shrink: 0;
+    font-size: 14px;
+    color: transparent;
+    background: transparent;
+  }
+  .habit-card.done .habit-check {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #000;
+  }
+
+  /* Info */
+  .habit-info { min-width: 0; }
+  .habit-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .habit-card.done .habit-name { color: var(--muted); }
+  .habit-meta {
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .streak-badge {
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .streak-badge.cold { color: var(--muted); }
+
+  /* Heatmap mini */
+  .habit-heatmap {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .hm-cell {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+  .hm-cell.on { background: var(--amber); }
+  .hm-cell.dim { background: var(--amber-dim); opacity: 0.5; }
+
+  /* Card footer (heatmap expanded on click) */
+  .habit-detail {
+    display: none;
+    grid-column: 1 / -1;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .habit-card.expanded .habit-detail { display: block; }
+
+  /* Full heatmap */
+  .full-heatmap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-bottom: 12px;
+  }
+  .full-heatmap .hm-cell {
+    width: 12px; height: 12px;
+    border-radius: 2px;
+    background: var(--border);
+    cursor: default;
+    position: relative;
+  }
+  .full-heatmap .hm-cell.on { background: var(--amber); }
+  .full-heatmap .hm-cell[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 3px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .detail-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.12s, border-color 0.12s, background 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { color: var(--text); border-color: var(--subtle); }
+  .btn.primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #000;
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: #FBB023; }
+  .btn.danger { color: var(--red); border-color: #3A1A1A; background: #1A0F0F; }
+  .btn.danger:hover { border-color: var(--red); }
+  .btn.icon-only {
+    padding: 7px 9px;
+    font-size: 1rem;
+  }
+
+  /* ── Add Habit FAB ── */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--amber);
+    border: none;
+    color: #000;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 24px rgba(245,158,11,0.35);
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 100;
+  }
+  .fab:hover { transform: scale(1.08); box-shadow: 0 6px 30px rgba(245,158,11,0.5); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--amber); }
+  .emoji-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .emoji-opt {
+    width: 38px; height: 38px;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    transition: border-color 0.12s;
+  }
+  .emoji-opt.selected { border-color: var(--amber); }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty h3 { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty p { font-size: 0.85rem; }
+
+  /* ── Streak calendar (full, top of page) ── */
+  .streak-section {
+    max-width: 860px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+  }
+  .streak-section h3 {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .global-heatmap {
+    display: grid;
+    grid-template-rows: repeat(7, 12px);
+    grid-auto-flow: column;
+    gap: 3px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .global-heatmap .ghm-cell {
+    width: 12px; height: 12px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+  .global-heatmap .ghm-cell.l1 { background: #4B3200; }
+  .global-heatmap .ghm-cell.l2 { background: #92600A; }
+  .global-heatmap .ghm-cell.l3 { background: var(--amber); }
+
+  /* ── Section divider ── */
+  .section-label {
+    max-width: 860px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .habit-heatmap { display: none; }
+    .summary-bar { gap: 8px; }
+  }
+
+  /* Animations */
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  .habit-check.popping { animation: pop 0.25s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">streaks<span>.app</span></div>
+  <div class="header-actions">
+    <button class="btn icon-only" id="exportBtn" title="Export data">⬇</button>
+    <button class="btn icon-only" id="importBtn" title="Import data">⬆</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+</header>
+
+<div class="today-banner">
+  <div class="today-date" id="todayDate"></div>
+  <div class="today-headline" id="todayHeadline"></div>
+</div>
+
+<div class="summary-bar" id="summaryBar"></div>
+
+<div class="streak-section" id="globalStreakSection">
+  <h3>30-day overview</h3>
+  <div class="global-heatmap" id="globalHeatmap"></div>
+</div>
+
+<div class="section-label" id="todayLabel">Today</div>
+
+<main id="habitList"></main>
+
+<button class="fab" id="addBtn" title="Add habit">+</button>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">New Habit</h2>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="habitNameInput" placeholder="e.g. 30 min reading" maxlength="60">
+    </div>
+    <div class="field">
+      <label>Icon</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+    <div class="field">
+      <label>Target (days/week)</label>
+      <select id="targetSelect">
+        <option value="7">Every day</option>
+        <option value="5">5 days/week</option>
+        <option value="3">3 days/week</option>
+        <option value="1">Once a week</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="modalCancel">Cancel</button>
+      <button class="btn primary" id="modalSave">Save Habit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data layer ──────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'streaks_v1';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { habits: [] }; }
+  catch { return { habits: [] }; }
+}
+
+function save(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function last30Days() {
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push(dateKey(d));
+  }
+  return days;
+}
+
+function currentStreak(habit) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const key = dateKey(d);
+    if (habit.completions[key]) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function longestStreak(habit) {
+  const keys = Object.keys(habit.completions).sort();
+  let max = 0, cur = 0, prev = null;
+  for (const k of keys) {
+    if (!prev) { cur = 1; }
+    else {
+      const a = new Date(prev), b = new Date(k);
+      const diff = (b - a) / 86400000;
+      cur = diff === 1 ? cur + 1 : 1;
+    }
+    if (cur > max) max = cur;
+    prev = k;
+  }
+  return max;
+}
+
+function totalDone(habit) {
+  return Object.keys(habit.completions).length;
+}
+
+// ── UI ──────────────────────────────────────────────────────────────────────
+const EMOJIS = ['📚','🏃','💪','🧘','🚴','🎸','✍️','💧','🥗','🌿','🎯','🛌','🧠','⚡','🌅','🧹','💊','☕','🎹','🛠️'];
+let selectedEmoji = EMOJIS[0];
+let editingId = null;
+
+function renderAll() {
+  const data = load();
+  renderHeader(data);
+  renderSummary(data);
+  renderGlobalHeatmap(data);
+  renderHabits(data);
+}
+
+function renderHeader(data) {
+  const today = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('todayDate').textContent =
+    `${days[today.getDay()]} ${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
+
+  const habits = data.habits;
+  const total = habits.length;
+  const done = habits.filter(h => h.completions[todayKey()]).length;
+  const headline = document.getElementById('todayHeadline');
+  if (total === 0) {
+    headline.innerHTML = 'No habits yet.';
+  } else if (done === total) {
+    headline.innerHTML = `<span class="count">All ${total}</span> done today 🔥`;
+  } else {
+    headline.innerHTML = `<span class="count">${done}/${total}</span> habits done`;
+  }
+}
+
+function renderSummary(data) {
+  const bar = document.getElementById('summaryBar');
+  if (!data.habits.length) { bar.innerHTML = ''; return; }
+  const today = todayKey();
+  const doneToday = data.habits.filter(h => h.completions[today]).length;
+  const bestStreak = Math.max(...data.habits.map(h => currentStreak(h)), 0);
+  const totalAll = data.habits.reduce((sum, h) => sum + totalDone(h), 0);
+  bar.innerHTML = `
+    <div class="summary-chip"><span class="dot green"></span>Done today <span class="val">${doneToday}/${data.habits.length}</span></div>
+    <div class="summary-chip"><span class="dot"></span>Best streak <span class="val">${bestStreak}d</span></div>
+    <div class="summary-chip"><span class="dot"></span>Total completions <span class="val">${totalAll}</span></div>
+  `;
+}
+
+function renderGlobalHeatmap(data) {
+  const container = document.getElementById('globalHeatmap');
+  const section = document.getElementById('globalStreakSection');
+  if (!data.habits.length) { section.style.display='none'; return; }
+  section.style.display='';
+
+  const days = last30Days();
+  const totalHabits = data.habits.length || 1;
+  container.innerHTML = days.map(day => {
+    const count = data.habits.filter(h => h.completions[day]).length;
+    const ratio = count / totalHabits;
+    const level = ratio === 0 ? '' : ratio < 0.4 ? 'l1' : ratio < 0.8 ? 'l2' : 'l3';
+    return `<div class="ghm-cell ${level}" title="${day}: ${count}/${totalHabits}"></div>`;
+  }).join('');
+}
+
+function renderHabits(data) {
+  const list = document.getElementById('habitList');
+  const label = document.getElementById('todayLabel');
+  if (!data.habits.length) {
+    label.style.display = 'none';
+    list.innerHTML = `<div class="empty">
+      <div class="icon">🎯</div>
+      <h3>Build your first habit</h3>
+      <p>Tap + to add something you want to do every day.</p>
+    </div>`;
+    return;
+  }
+  label.style.display = '';
+
+  const today = todayKey();
+  const sorted = [...data.habits].sort((a,b) => {
+    const ad = a.completions[today] ? 1 : 0;
+    const bd = b.completions[today] ? 1 : 0;
+    return ad - bd;
+  });
+
+  list.innerHTML = sorted.map(habit => {
+    const done = !!habit.completions[today];
+    const streak = currentStreak(habit);
+    const days30 = last30Days();
+    const miniCells = days30.slice(-14).map(d =>
+      `<div class="hm-cell ${habit.completions[d] ? 'on' : ''}"></div>`
+    ).join('');
+    const fullCells = days30.map(d =>
+      `<div class="hm-cell ${habit.completions[d] ? 'on' : ''}" title="${d}"></div>`
+    ).join('');
+
+    return `<div class="habit-card ${done ? 'done' : ''}" data-id="${habit.id}">
+      <div class="habit-check" data-check="${habit.id}">✓</div>
+      <div class="habit-info">
+        <div class="habit-name">${habit.emoji} ${habit.name}</div>
+        <div class="habit-meta">
+          <span class="streak-badge ${streak===0?'cold':''}">${streak > 0 ? '🔥 '+streak+'d streak' : 'No streak'}</span>
+          <span>Best: ${longestStreak(habit)}d</span>
+          <span>${totalDone(habit)} total</span>
+        </div>
+      </div>
+      <div class="habit-heatmap">${miniCells}</div>
+      <div class="habit-detail">
+        <div class="full-heatmap">${fullCells}</div>
+        <div class="detail-actions">
+          <button class="btn danger" data-delete="${habit.id}">Delete</button>
+          <button class="btn" data-edit="${habit.id}">Edit</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Events
+  list.querySelectorAll('[data-check]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); toggleHabit(el.dataset.check); });
+  });
+  list.querySelectorAll('.habit-card').forEach(el => {
+    el.addEventListener('click', () => el.classList.toggle('expanded'));
+  });
+  list.querySelectorAll('[data-delete]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); deleteHabit(el.dataset.delete); });
+  });
+  list.querySelectorAll('[data-edit]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); openEditModal(el.dataset.edit); });
+  });
+}
+
+function toggleHabit(id) {
+  const data = load();
+  const habit = data.habits.find(h => h.id === id);
+  if (!habit) return;
+  const today = todayKey();
+  if (habit.completions[today]) {
+    delete habit.completions[today];
+  } else {
+    habit.completions[today] = true;
+  }
+  save(data);
+  renderAll();
+}
+
+function deleteHabit(id) {
+  if (!confirm('Delete this habit and all its history?')) return;
+  const data = load();
+  data.habits = data.habits.filter(h => h.id !== id);
+  save(data);
+  renderAll();
+}
+
+// ── Modal ────────────────────────────────────────────────────────────────────
+function buildEmojiGrid() {
+  document.getElementById('emojiGrid').innerHTML = EMOJIS.map(e =>
+    `<div class="emoji-opt ${e===selectedEmoji?'selected':''}" data-emoji="${e}">${e}</div>`
+  ).join('');
+  document.querySelectorAll('.emoji-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedEmoji = el.dataset.emoji;
+      document.querySelectorAll('.emoji-opt').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+}
+
+function openAddModal() {
+  editingId = null;
+  selectedEmoji = EMOJIS[0];
+  document.getElementById('modalTitle').textContent = 'New Habit';
+  document.getElementById('habitNameInput').value = '';
+  document.getElementById('targetSelect').value = '7';
+  buildEmojiGrid();
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('habitNameInput').focus(), 100);
+}
+
+function openEditModal(id) {
+  const data = load();
+  const habit = data.habits.find(h => h.id === id);
+  if (!habit) return;
+  editingId = id;
+  selectedEmoji = habit.emoji;
+  document.getElementById('modalTitle').textContent = 'Edit Habit';
+  document.getElementById('habitNameInput').value = habit.name;
+  document.getElementById('targetSelect').value = String(habit.target || 7);
+  buildEmojiGrid();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function saveHabit() {
+  const name = document.getElementById('habitNameInput').value.trim();
+  if (!name) { document.getElementById('habitNameInput').focus(); return; }
+  const target = parseInt(document.getElementById('targetSelect').value);
+  const data = load();
+
+  if (editingId) {
+    const habit = data.habits.find(h => h.id === editingId);
+    if (habit) { habit.name = name; habit.emoji = selectedEmoji; habit.target = target; }
+  } else {
+    data.habits.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+      name,
+      emoji: selectedEmoji,
+      target,
+      completions: {},
+      createdAt: todayKey()
+    });
+  }
+  save(data);
+  closeModal();
+  renderAll();
+}
+
+// ── Export/Import ────────────────────────────────────────────────────────────
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = load();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `streaks-backup-${todayKey()}.json`;
+  a.click();
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.habits) throw new Error();
+      if (!confirm(`Import ${data.habits.length} habits? This will replace your current data.`)) return;
+      save(data);
+      renderAll();
+    } catch { alert('Invalid backup file.'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ── Wire up ───────────────────────────────────────────────────────────────
+document.getElementById('addBtn').addEventListener('click', openAddModal);
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalSave').addEventListener('click', saveHabit);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+document.getElementById('habitNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveHabit();
+  if (e.key === 'Escape') closeModal();
+});
+
+renderAll();
+</script>
+</body>
+</html>
